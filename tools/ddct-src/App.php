@@ -127,6 +127,48 @@ final class App
         return true;
     }
 
+    private function readArgsAndFindContainerImage(
+        int $argc,
+        array $argv,
+        string $command,
+        ?ContainerEngine &$outContainerEngine,
+        ?ContainerImage &$outContainerImage,
+    ): bool {
+        $argsOk = $this->readArgsAppNameVersionBaseimage(
+            $argc,
+            $argv,
+            $command,
+            $appName,
+            $appVersion,
+            $baseImageAlias
+        );
+
+        if (!$argsOk) {
+            return false;
+        }
+
+        $map = ContainerFileMap::parseDefinitions(
+            ContainerFileDefinitions::get()
+        );
+
+        $version = VersionSpecifier::parse($appVersion, true);
+        if ($version->isNull()) {
+            errorln('Cannot parse the specified version string `', $appVersion, '`.');
+            return false;
+        }
+
+        $baseImage = BaseImage::resolve($baseImageAlias);
+
+        $tagVer = ContainerVersionTag::fromVersionSpecifier($version, $baseImage->alias);
+
+        $outContainerEngine = new ContainerEngine();
+        $tagger = new Tagger($outContainerEngine);
+        $containerBuilder = new ContainerBuilder($outContainerEngine, $map, $tagger);
+        $outContainerImage = $containerBuilder->hasBuilt($appName, $tagVer);
+
+        return true;
+    }
+
     private function build(int $argc, array $argv): int
     {
         $argsOk = $this->readArgsAppNameVersionBaseimage(
@@ -345,43 +387,23 @@ final class App
 
     private function hasBuilt(int $argc, array $argv): int
     {
-        $argsOk = $this->readArgsAppNameVersionBaseimage(
+        $argsOk = $this->readArgsAndFindContainerImage(
             $argc,
             $argv,
             'has-built',
-            $appName,
-            $appVersion,
-            $baseImageAlias
+            $engine,
+            $image,
         );
 
         if (!$argsOk) {
             return 1;
         }
 
-        $map = ContainerFileMap::parseDefinitions(
-            ContainerFileDefinitions::get()
-        );
-
-        $version = VersionSpecifier::parse($appVersion, true);
-        if ($version === null) {
-            errorln('Cannot parse the specified version string `', $appVersion, '`.');
-            return 1;
-        }
-
-        $baseImage = BaseImage::resolve($baseImageAlias);
-        $tagver = ContainerVersionTag::fromVersionSpecifier($version, $baseImage->alias);
-
-        $containerEngine = new ContainerEngine();
-        $tagger = new Tagger($containerEngine);
-        $containerBuilder = new ContainerBuilder($containerEngine, $map, $tagger);
-        $image = $containerBuilder->hasBuilt($appName, $tagver);
-
         if ($image === null) {
             return 1;
         }
 
         outputln($image);
-
         return 0;
     }
 
