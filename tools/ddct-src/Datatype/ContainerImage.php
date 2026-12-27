@@ -92,10 +92,11 @@ final class ContainerImage
 
     public static function fromAA(array $aa): self
     {
+        $aa = array_change_key_case($aa, CASE_LOWER);
         return new self(
-            $aa['ID'] ?? null,
-            $aa['Repository'] ?? null,
-            $aa['Tag'] ?? null,
+            $aa['id'] ?? null,
+            $aa['repository'] ?? null,
+            $aa['tag'] ?? null,
         );
     }
 }
