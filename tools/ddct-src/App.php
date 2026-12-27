@@ -86,7 +86,7 @@ final class App
             "  can-build               - Determine whether a container image is available for building.\n",
             "  detect-engine           - Detect which container management engine will be used.\n",
             "  generate                - Generate a specific Containerfile from the templates.\n",
-            "  generate-all            - Generate all Containerfiles from the templates.\n",
+            "  generate-all            - Generate all Containerfiles from the available templates.\n",
             "  has-built               - Check whether a certain container image has been built and is available.\n",
             "  help                    - Print this help text.\n",
             "  namespace-copy          - Copy all images from the current namespace to another.\n",
