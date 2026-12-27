@@ -16,7 +16,7 @@ final class PackagerInfo
     {
         if (self::$containerNamespace === null) {
             self::$containerNamespace = (empty($_SERVER['CONTAINER_NAMESPACE']))
-                ? 'dlang-dockerized'
+                ? 'dlang-dockerized.localhost'
                 : $_SERVER['CONTAINER_NAMESPACE'];
         }
 
