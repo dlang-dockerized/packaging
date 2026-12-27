@@ -189,7 +189,7 @@ final class App
         );
 
         $version = VersionSpecifier::parse($appVersion, true);
-        if ($version === null) {
+        if ($version->isNull()) {
             errorln('Cannot parse the specified version string `', $appVersion, '`.');
             return 1;
         }
