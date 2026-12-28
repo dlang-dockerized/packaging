@@ -61,6 +61,7 @@ final class App
             'namespace-remove-all'     => $this->namespaceRemoveAll    ($argc, $argv),
             'tag'                      => $this->tag                   ($argc, $argv),
             'test'                     => $this->test                  ($argc, $argv),
+            'test-all'                 => $this->testAll               ($argc, $argv),
 
             default => $this->notACommand($userCommand),
         };
@@ -97,6 +98,7 @@ final class App
             "  namespace-remove-all    - Remove all container images from the current namespace (by tag).\n",
             "  tag                     - Update the tags of all container images within the current namespace.\n",
             "  test                    - Test a specific already-built container image.\n",
+            "  test-all                - Test all built container images.\n",
         );
         return 0;
     }
@@ -521,5 +523,79 @@ final class App
 
         outputln('PASSED');
         return 0;
+    }
+
+    private function testAll(int $argc, array $argv): int
+    {
+        if ($argc !== 2) {
+            errorln('Command `test-all` does not support any arguments.');
+            return 1;
+        }
+
+        $engine = new ContainerEngine();
+        $tester = new ContainerImageTester($engine);
+        $images = $engine->listImages();
+
+        $applicableImages = array_filter($images, function ($image) {
+            if (!$image->isOurs()) {
+                return false;
+            }
+
+            $supportedCompilerImage = in_array($image->getName(), [
+                'dmd',
+                'ldc',
+            ]);
+            if (!$supportedCompilerImage) {
+                $suppressWarning = in_array($image->getName(), [
+                    'llvm',
+                ]);
+                if (!$suppressWarning) {
+                    writeln('Warning: Skipping unsupported image `', (string)$image, '`.');
+                }
+                return false;
+            }
+
+            return true;
+        });
+
+        $selectedImages = [];
+        foreach ($applicableImages as $image) {
+            if (array_key_exists($image->id, $selectedImages)) {
+                continue;
+            }
+            $selectedImages[$image->id] = $image;
+        }
+
+        $passed = 0;
+        $failed = 0;
+        $individualResults = [];
+        foreach ($selectedImages as $image) {
+            try {
+                $tester->testImage($image);
+                $individualResults[$image->id] = true;
+                ++$passed;
+            } catch (Exception $ex) {
+                errorln($ex->getMessage());
+                $individualResults[$image->id] = false;
+                ++$failed;
+            }
+        }
+
+        $total = count($selectedImages);
+        $results = [
+            'details' => $individualResults,
+            'stats' => [
+                'total' => $total,
+                'pass' => $passed,
+                'fail' => $failed,
+            ],
+            'passed' => ($failed === 0),
+            'result' => ($failed === 0) ? 'PASSED' : 'FAILED',
+
+        ];
+        $resultsJson = json_encode($results, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+
+        outputln($resultsJson);
+        return ($failed === 0) ? 0 : 1;
     }
 }
