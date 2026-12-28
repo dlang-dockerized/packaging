@@ -457,7 +457,7 @@ final class App
     private function namespaceEcho(int $argc, array $argv): int
     {
         if ($argc !== 2) {
-            errorln('Command `echo` does not support any arguments.');
+            errorln('Command `namespace-echo` does not support any arguments.');
             return 1;
         }
 
