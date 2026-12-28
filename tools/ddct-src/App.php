@@ -16,6 +16,7 @@ use DlangDockerized\Ddct\Util\ContainerBuilderStatus;
 use DlangDockerized\Ddct\Util\ContainerEngine;
 use DlangDockerized\Ddct\Util\ContainerFile;
 use DlangDockerized\Ddct\Util\ContainerFileDefinitions;
+use DlangDockerized\Ddct\Util\ContainerImageTester;
 use DlangDockerized\Ddct\Util\PackagerInfo;
 use DlangDockerized\Ddct\Util\Tagger;
 use Exception;
@@ -59,6 +60,7 @@ final class App
             'namespace-publish'        => $this->namespacePublish      ($argc, $argv),
             'namespace-remove-all'     => $this->namespaceRemoveAll    ($argc, $argv),
             'tag'                      => $this->tag                   ($argc, $argv),
+            'test'                     => $this->test                  ($argc, $argv),
 
             default => $this->notACommand($userCommand),
         };
@@ -94,6 +96,7 @@ final class App
             "  namespace-publish       - Publish the current namespace to the \n",
             "  namespace-remove-all    - Remove all container images from the current namespace (by tag).\n",
             "  tag                     - Update the tags of all container images within the current namespace.\n",
+            "  test                    - Test a specific already-built container image.\n",
         );
         return 0;
     }
@@ -491,6 +494,32 @@ final class App
         $engine = new ContainerEngine();
         $tagger = new Tagger($engine);
         $tagger->applyAll();
+        return 0;
+    }
+
+    private function test(int $argc, array $argv): int
+    {
+        $argsOk = $this->readArgsAndFindContainerImage(
+            $argc,
+            $argv,
+            'test',
+            $engine,
+            $image,
+        );
+
+        if (!$argsOk) {
+            return 1;
+        }
+
+        if ($image === null) {
+            errorln('Container image not found.');
+            return 1;
+        }
+
+        $tester = new ContainerImageTester($engine);
+        $tester->testImage($image);
+
+        outputln('PASSED');
         return 0;
     }
 }
