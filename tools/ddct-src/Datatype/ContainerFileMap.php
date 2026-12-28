@@ -38,7 +38,7 @@ final class ContainerFileMap
 
         $version = VersionSpecifier::parse($parsedKey[1], $parseLax);
 
-        if ($version === null) {
+        if ($version->isNull()) {
             return null;
         }
 
