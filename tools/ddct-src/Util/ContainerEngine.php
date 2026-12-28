@@ -141,7 +141,12 @@ class ContainerEngine
         }, $result);
     }
 
-    public function runContainer(string $image, string $command, string ...$args): void
+    public function runContainerExecute(string $image, string $command, string ...$args): array
+    {
+        return $this->executeCommand('run', '--init', $image, $command, ...$args);
+    }
+
+    public function runContainerPassthru(string $image, string $command, string ...$args): void
     {
         $this->passthruCommand('run', '--init', $image, $command, ...$args);
     }
